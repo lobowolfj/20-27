@@ -367,7 +367,14 @@
             <div class="p-6 overflow-y-auto flex flex-col gap-5">
                 <!-- Aviso sobre localStorage / GitHub / Vercel -->
                 <div class="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3.5 text-xs text-amber-100 leading-relaxed">
-                    <strong class="text-amber-300">Sincronização em Tempo Real:</strong> Ao salvar neste painel, o novo horário, título, música e capa serão enviados automaticamente para <strong class="text-white">todos os celulares e computadores</strong> conectados. (Obs.: arquivos locais muito grandes não são enviados para a nuvem — para todos ouvirem, prefira URL direta ou arquivos no repositório).
+                    <strong class="text-amber-300">Sincronização via GitHub:</strong> Cole seu token do GitHub abaixo (ele fica salvo apenas neste aparelho). Ao salvar, o site envia o arquivo <code class="text-amber-200">config.json</code> direto para <code class="text-amber-200">lobowolfj/20-27</code>. Quando os outros recarregarem a página, já puxam o horário novo!
+                </div>
+
+                <!-- Token GitHub (salvo só localmente no aparelho do ADM) -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="cfgGithubToken" class="text-xs font-semibold uppercase tracking-wider text-amber-200">Token do GitHub (opcional — só no seu aparelho)</label>
+                    <input id="cfgGithubToken" type="password" placeholder="ghp_..." autocomplete="off"
+                        class="w-full rounded-xl border border-amber-400/30 bg-[#05070e]/80 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400">
                 </div>
 
                 <!-- Título e Mensagem -->
@@ -493,6 +500,9 @@
             };
 
             const STORAGE_KEY = 'reveillon_2027_final_v4';
+            const GH_TOKEN_KEY = 'reveillon_2027_gh_token';
+            const GITHUB_REPO = 'lobowolfj/20-27';
+            const GITHUB_CONFIG_PATH = 'config.json';
             const ADMIN_PASS = '00764';
             let cloudSyncReady = false;
             let saveCloudConfigFn = null;
@@ -556,6 +566,7 @@
             const cfgTitle = document.getElementById('cfgTitle');
             const cfgCelebration = document.getElementById('cfgCelebration');
             const cfgTargetDate = document.getElementById('cfgTargetDate');
+            const cfgGithubToken = document.getElementById('cfgGithubToken');
             const cfgSongTitle = document.getElementById('cfgSongTitle');
             const cfgSongArtist = document.getElementById('cfgSongArtist');
             const cfgAudioUrl = document.getElementById('cfgAudioUrl');
@@ -641,16 +652,77 @@
                 cfgTitle.value = config.title || '';
                 cfgCelebration.value = config.celebrationMessage || DEFAULT_CONFIG.celebrationMessage;
                 cfgTargetDate.value = config.targetDateTime || config.targetDate || DEFAULT_CONFIG.targetDateTime;
+                cfgGithubToken.value = localStorage.getItem(GH_TOKEN_KEY) || '';
                 cfgSongTitle.value = config.songTitle || '';
-                cfgSongArtist.value = config.songArtist || config.artist || '';
-                cfgAudioUrl.value = (config.audioUrl && !config.audioUrl.startsWith('data:')) ? config.audioUrl : '';
-                cfgCoverUrl.value = (config.coverUrl && !config.coverUrl.startsWith('data:')) ? config.coverUrl : '';
-                audioFileLabel.textContent = (tempAudioObjectUrl || (config.audioUrl && config.audioUrl.startsWith('data:')))
-                    ? 'Áudio local carregado'
-                    : 'Nenhum arquivo selecionado';
-                coverFileLabel.textContent = (config.coverUrl && config.coverUrl.startsWith('data:'))
-                    ? 'Imagem local carregada'
-                    : 'Nenhuma imagem selecionada';
+            function formatTargetPt(isoStr) {
+                const d = new Date(isoStr);
+                if (isNaN(d.getTime())) return 'Data inválida';
+                return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+            }
+
+            async function loadRemoteConfigJson() {
+                try {
+                    const res = await fetch(`./${GITHUB_CONFIG_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const remote = await res.json();
+                    if (remote && typeof remote === 'object') {
+                        config = { ...config, ...remote };
+                        persistConfig(config);
+                        if (!isTargetReached()) {
+                            isTestingAudio = false;
+                            audio.pause();
+                            audio.currentTime = 0;
+                            setPlayingVisuals(false);
+                            hideSyncBanner();
+                            triggered = false;
+                            celebrating = false;
+                        }
+                        applyUI();
+                        tickCountdown();
+                    }
+                } catch (e) {}
+            }
+
+            async function pushConfigToGitHub(payload, token) {
+                const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_CONFIG_PATH}`;
+                let sha = undefined;
+
+                const getRes = await fetch(apiUrl, {
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+
+                if (getRes.ok) {
+                    const existing = await getRes.json();
+                    sha = existing.sha;
+                }
+
+                const jsonString = JSON.stringify(payload, null, 2);
+                const contentBase64 = btoa(unescape(encodeURIComponent(jsonString)));
+
+                const putBody = {
+                    message: 'Atualizar config.json pelo painel ADM',
+                    content: contentBase64
+                };
+                if (sha) putBody.sha = sha;
+
+                const putRes = await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(putBody)
+                });
+
+                if (!putRes.ok) {
+                    const errText = await putRes.text();
+                    throw new Error(errText || 'Erro ao enviar para o GitHub');
+                }
+                return true;
             }
 
             function setPlayingVisuals(isPlaying) {
@@ -919,8 +991,8 @@
                 reader.readAsDataURL(file);
             });
 
-            // Salvar configurações (salva no localStorage e NÃO toca antes da hora)
-            saveBtn.addEventListener('click', () => {
+            // Salvar configurações (salva no localStorage e envia para o GitHub se houver token)
+            saveBtn.addEventListener('click', async () => {
                 let finalAudio = config.audioUrl;
                 if (tempAudioDataUrl) {
                     finalAudio = tempAudioDataUrl;
@@ -949,21 +1021,32 @@
                 };
 
                 const saved = persistConfig(config);
+                const ghToken = cfgGithubToken.value.trim();
+                if (ghToken) {
+                    localStorage.setItem(GH_TOKEN_KEY, ghToken);
+                }
+
+                const publicPayload = {
+                    ...config,
+                    audioUrl: (config.audioUrl && config.audioUrl.startsWith('data:')) ? '' : config.audioUrl,
+                    coverUrl: (config.coverUrl && config.coverUrl.startsWith('data:')) ? '' : config.coverUrl,
+                    updatedAt: Date.now()
+                };
+
                 if (!saved) {
-                    persistConfig({
-                        ...config,
-                        audioUrl: config.audioUrl.startsWith('data:') ? '' : config.audioUrl,
-                        coverUrl: config.coverUrl.startsWith('data:') ? '' : config.coverUrl
-                    });
+                    persistConfig(publicPayload);
                     showToast('Salvo na sessão atual (arquivo muito grande para localStorage)');
+                } else if (ghToken) {
+                    try {
+                        showToast('Enviando config.json para o GitHub...');
+                        await pushConfigToGitHub(publicPayload, ghToken);
+                        showToast('Enviado para o GitHub! A Vercel vai atualizar em ~30s.');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Erro no GitHub! Confira o token e a permissão Contents.');
+                    }
                 } else if (cloudSyncReady && typeof saveCloudConfigFn === 'function') {
-                    const cloudPayload = {
-                        ...config,
-                        audioUrl: (config.audioUrl && config.audioUrl.startsWith('data:')) ? '' : config.audioUrl,
-                        coverUrl: (config.coverUrl && config.coverUrl.startsWith('data:')) ? '' : config.coverUrl,
-                        updatedAt: Date.now()
-                    };
-                    saveCloudConfigFn(cloudPayload);
+                    saveCloudConfigFn(publicPayload);
                     showToast('Horário e configurações sincronizados em TODOS os celulares!');
                 } else {
                     showToast('Configurações salvas neste navegador!');
@@ -1159,6 +1242,7 @@
             window.addEventListener('load', () => {
                 initStars();
                 applyUI();
+                loadRemoteConfigJson();
                 tickCountdown();
                 setInterval(tickCountdown, 1000);
                 renderCanvas();

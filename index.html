@@ -654,10 +654,11 @@
                 cfgTargetDate.value = config.targetDateTime || config.targetDate || DEFAULT_CONFIG.targetDateTime;
                 cfgGithubToken.value = localStorage.getItem(GH_TOKEN_KEY) || '';
                 cfgSongTitle.value = config.songTitle || '';
-            function formatTargetPt(isoStr) {
-                const d = new Date(isoStr);
-                if (isNaN(d.getTime())) return 'Data inválida';
-                return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+                cfgSongArtist.value = config.songArtist || config.artist || '';
+                cfgAudioUrl.value = (config.audioUrl && !config.audioUrl.startsWith('data:')) ? config.audioUrl : '';
+                cfgCoverUrl.value = (config.coverUrl && !config.coverUrl.startsWith('data:')) ? config.coverUrl : '';
+                audioFileLabel.textContent = tempAudioObjectUrl ? 'Áudio local carregado' : 'Nenhum arquivo selecionado';
+                coverFileLabel.textContent = tempCoverDataUrl ? 'Imagem local carregada' : 'Nenhuma imagem selecionada';
             }
 
             async function loadRemoteConfigJson() {

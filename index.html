@@ -227,11 +227,11 @@
         Alterações salvas com sucesso!
     </div>
 
-    <!-- Aviso Sutil (só aparece se o navegador do celular bloquear o autoplay) -->
-    <div id="audioUnlockHint" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
-        <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-[#0b1426]/85 backdrop-blur-md px-4 py-2 text-xs font-medium text-amber-200 shadow-xl whitespace-nowrap">
-            <span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span>Toque em qualquer lugar para ativar o som</span>
+    <!-- Aviso Sutil (só aparece na hora da virada se o navegador bloquear o áudio) -->
+    <div id="syncBanner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+        <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-[#0b1426]/90 backdrop-blur-md px-5 py-2.5 text-xs font-semibold text-amber-200 shadow-2xl whitespace-nowrap">
+            <span class="h-2 w-2 rounded-full bg-amber-400 animate-ping"></span>
+            <span>Toque na tela para sincronizar o áudio</span>
         </div>
     </div>
 
@@ -244,8 +244,8 @@
                 <span>Aguardando a Virada</span>
             </div>
 
-            <h1 id="mainTitle" class="font-display text-4xl sm:text-6xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200">
-                Réveillon 2027
+            <h1 id="mainTitle" class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200">
+                Contagem Regressiva — Réveillon 2027
             </h1>
 
             <p class="mt-3 text-sm sm:text-base text-slate-300">
@@ -290,17 +290,17 @@
                 </div>
             </div>
 
-            <!-- Informações e Controles -->
+            <!-- Informações e Barra de Progresso -->
             <div class="flex-1 w-full min-w-0 flex flex-col gap-5">
                 <div class="text-center md:text-left">
                     <span id="playerStateLabel" class="inline-block text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-300/90 mb-1">
                         Em Espera
                     </span>
                     <h2 id="songTitleDisplay" class="font-display text-2xl sm:text-3xl font-bold text-white truncate">
-                        Adeus Ano Velho, Feliz Ano Novo
+                        Música da Virada
                     </h2>
                     <p id="songArtistDisplay" class="text-slate-300 text-sm sm:text-base mt-0.5 truncate">
-                        Trilha Especial de Réveillon
+                        DJ Réveillon
                     </p>
                 </div>
 
@@ -316,8 +316,8 @@
         </section>
     </main>
 
-    <!-- Elemento de Áudio -->
-    <audio id="mainAudio" preload="auto" playsinline autoplay></audio>
+    <!-- Elemento de Áudio SEM autoplay -->
+    <audio id="bg-audio" preload="auto" playsinline></audio>
 
     <!-- Botão Discreto no Canto Inferior Direito (ADM) -->
     <button id="adminCornerBtn" type="button" class="admin-btn-corner" title="Painel Administrativo" aria-label="Abrir acesso administrativo">
@@ -363,16 +363,21 @@
             </div>
 
             <div class="p-6 overflow-y-auto flex flex-col gap-5">
+                <!-- Aviso sobre localStorage / GitHub / Vercel -->
+                <div class="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3.5 text-xs text-amber-100 leading-relaxed">
+                    <strong class="text-amber-300">Aviso:</strong> As alterações feitas neste painel ficam salvas apenas neste navegador (<code class="px-1 py-0.5 rounded bg-black/40">localStorage</code>). Para que todos os celulares vejam a mesma música, capa e horário, edite o bloco <code class="px-1 py-0.5 rounded bg-black/40">DEFAULT_CONFIG</code> no código ou suba os arquivos <code class="px-1 py-0.5 rounded bg-black/40">musica.mp3</code> e <code class="px-1 py-0.5 rounded bg-black/40">capa.jpg</code> no repositório do GitHub/Vercel.
+                </div>
+
                 <!-- Título e Mensagem -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="flex flex-col gap-1.5">
                         <label for="cfgTitle" class="text-xs font-semibold uppercase tracking-wider text-amber-200">Título Principal</label>
-                        <input id="cfgTitle" type="text" placeholder="Réveillon 2027"
+                        <input id="cfgTitle" type="text" placeholder="Contagem Regressiva — Réveillon 2027"
                             class="w-full rounded-xl border border-amber-400/30 bg-[#05070e]/80 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400">
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <label for="cfgCelebration" class="text-xs font-semibold uppercase tracking-wider text-amber-200">Mensagem da Virada</label>
-                        <input id="cfgCelebration" type="text" placeholder="Feliz Ano Novo 2027!"
+                        <input id="cfgCelebration" type="text" placeholder="Feliz Ano Novo! Que 2027 seja incrível! ✨"
                             class="w-full rounded-xl border border-amber-400/30 bg-[#05070e]/80 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400">
                     </div>
                 </div>
@@ -388,12 +393,12 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="flex flex-col gap-1.5">
                         <label for="cfgSongTitle" class="text-xs font-semibold uppercase tracking-wider text-amber-200">Nome da Música</label>
-                        <input id="cfgSongTitle" type="text" placeholder="Nome da música"
+                        <input id="cfgSongTitle" type="text" placeholder="Música da Virada"
                             class="w-full rounded-xl border border-amber-400/30 bg-[#05070e]/80 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400">
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <label for="cfgSongArtist" class="text-xs font-semibold uppercase tracking-wider text-amber-200">Nome do Artista</label>
-                        <input id="cfgSongArtist" type="text" placeholder="Artista / Banda"
+                        <input id="cfgSongArtist" type="text" placeholder="DJ Réveillon"
                             class="w-full rounded-xl border border-amber-400/30 bg-[#05070e]/80 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400">
                     </div>
                 </div>
@@ -402,13 +407,13 @@
                 <div class="rounded-xl border border-dashed border-amber-400/35 bg-[#05070e]/50 p-4 flex flex-col gap-3">
                     <div class="flex flex-col gap-1.5">
                         <label for="cfgAudioUrl" class="text-xs font-semibold uppercase tracking-wider text-amber-200">Áudio (URL direta .mp3/.wav/.ogg)</label>
-                        <input id="cfgAudioUrl" type="url" placeholder="https://exemplo.com/musica.mp3"
+                        <input id="cfgAudioUrl" type="text" placeholder="./musica.mp3 ou https://exemplo.com/musica.mp3"
                             class="w-full rounded-xl border border-amber-400/30 bg-[#05070e]/80 px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400">
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label class="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/20 px-3.5 py-2 text-xs font-semibold text-amber-200 cursor-pointer transition">
-                            Carregar Áudio do Dispositivo
-                            <input id="cfgAudioFile" type="file" accept="audio/*" class="hidden">
+                            Carregar Áudio Local (.mp3/.wav/.ogg)
+                            <input id="cfgAudioFile" type="file" accept=".mp3,.wav,.ogg,audio/*" class="hidden">
                         </label>
                         <span id="audioFileLabel" class="text-xs text-slate-400 truncate max-w-[240px]">Nenhum arquivo selecionado</span>
                     </div>
@@ -418,27 +423,30 @@
                 <div class="rounded-xl border border-dashed border-amber-400/35 bg-[#05070e]/50 p-4 flex flex-col gap-3">
                     <div class="flex flex-col gap-1.5">
                         <label for="cfgCoverUrl" class="text-xs font-semibold uppercase tracking-wider text-amber-200">Capa do Disco (URL da imagem)</label>
-                        <input id="cfgCoverUrl" type="url" placeholder="https://exemplo.com/capa.jpg"
+                        <input id="cfgCoverUrl" type="text" placeholder="./capa.jpg ou https://exemplo.com/capa.jpg"
                             class="w-full rounded-xl border border-amber-400/30 bg-[#05070e]/80 px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400">
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label class="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/20 px-3.5 py-2 text-xs font-semibold text-amber-200 cursor-pointer transition">
-                            Carregar Imagem do Dispositivo
-                            <input id="cfgCoverFile" type="file" accept="image/*" class="hidden">
+                            Carregar Capa Local (.jpg/.png/.webp)
+                            <input id="cfgCoverFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/*" class="hidden">
                         </label>
                         <span id="coverFileLabel" class="text-xs text-slate-400 truncate max-w-[240px]">Nenhuma imagem selecionada</span>
                     </div>
                 </div>
 
                 <!-- Ferramentas de Teste -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <button id="testMusicBtn" type="button" class="rounded-xl border border-amber-400/40 bg-white/5 hover:bg-amber-400/15 py-2.5 text-xs font-semibold uppercase tracking-wider text-amber-200 transition cursor-pointer">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <button id="testMusicBtn" type="button" class="rounded-xl border border-amber-400/40 bg-white/5 hover:bg-amber-400/15 py-2.5 px-2 text-xs font-semibold uppercase tracking-wider text-amber-200 transition cursor-pointer">
                         Testar Música
                     </button>
-                    <button id="simulateBtn" type="button" class="rounded-xl border border-amber-400/40 bg-white/5 hover:bg-amber-400/15 py-2.5 text-xs font-semibold uppercase tracking-wider text-amber-200 transition cursor-pointer">
-                        Simular Virada
+                    <button id="stopTestBtn" type="button" class="rounded-xl border border-amber-400/40 bg-white/5 hover:bg-amber-400/15 py-2.5 px-2 text-xs font-semibold uppercase tracking-wider text-amber-200 transition cursor-pointer">
+                        Parar Teste
                     </button>
-                    <button id="resetBtn" type="button" class="rounded-xl border border-red-400/40 bg-red-500/10 hover:bg-red-500/20 py-2.5 text-xs font-semibold uppercase tracking-wider text-red-200 transition cursor-pointer">
+                    <button id="simulateBtn" type="button" class="rounded-xl border border-amber-400/40 bg-white/5 hover:bg-amber-400/15 py-2.5 px-2 text-xs font-semibold uppercase tracking-wider text-amber-200 transition cursor-pointer">
+                        Simular Fogos
+                    </button>
+                    <button id="resetBtn" type="button" class="rounded-xl border border-red-400/40 bg-red-500/10 hover:bg-red-500/20 py-2.5 px-2 text-xs font-semibold uppercase tracking-wider text-red-200 transition cursor-pointer">
                         Restaurar Padrão
                     </button>
                 </div>
@@ -449,7 +457,7 @@
                     Fechar
                 </button>
                 <button id="saveBtn" type="button" class="rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#05070e] hover:brightness-110 transition cursor-pointer">
-                    Salvar Alterações
+                    Salvar Configurações
                 </button>
             </div>
         </div>
@@ -460,25 +468,24 @@
             'use strict';
 
             // =========================================================================
-            // CONFIGURAÇÃO PADRÃO (EDITE AQUI ANTES DE SUBIR NO GITHUB / VERCEL)
-            // As alterações feitas no painel ADM ficam salvas apenas no navegador local
-            // de cada pessoa (localStorage). Para que TODOS vejam a mesma música e horário,
-            // coloque os dados aqui ou use arquivos na mesma pasta (ex: './musica.mp3').
+            // DEFAULT_CONFIG — EDITE AQUI ANTES DE SUBIR PARA O GITHUB / VERCEL
+            // Repositório: lobowolfj/20-27
+            // Coloque os arquivos "musica.mp3" e "capa.jpg" na mesma pasta do HTML.
             // =========================================================================
             const DEFAULT_CONFIG = {
-                title: 'Réveillon 2027',
-                celebrationMessage: 'Feliz Ano Novo 2027!',
-                targetDateTime: '2027-01-01T00:00:00',
-                songTitle: 'Adeus Ano Velho, Feliz Ano Novo',
-                songArtist: 'Trilha Especial de Réveillon',
-                audioUrl: '', // Ex: './musica.mp3' ou URL direta .mp3/.wav/.ogg
-                coverUrl: ''  // Ex: './capa.jpg' ou URL direta da imagem
+                title: 'Contagem Regressiva — Réveillon 2027',
+                celebrationMessage: 'Feliz Ano Novo! Que 2027 seja incrível! ✨',
+                targetDate: '2027-01-01T00:00',
+                songTitle: 'Música da Virada',
+                artist: 'DJ Réveillon',
+                audioUrl: './musica.mp3',
+                coverUrl: './capa.jpg'
             };
 
-            const STORAGE_KEY = 'reveillon_2027_original_v1';
+            const STORAGE_KEY = 'reveillon_2027_final_v1';
             const ADMIN_PASS = '00764';
 
-            // Capa padrão dourada em SVG embutido (funciona offline)
+            // Capa padrão dourada em SVG embutido (fallback caso capa.jpg não carregue)
             const DEFAULT_COVER_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
                 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">' +
                 '<defs><radialGradient id="bg" cx="50%" cy="45%" r="60%">' +
@@ -494,12 +501,14 @@
             let config = loadConfig();
             let triggered = false;
             let celebrating = false;
+            let audioUnlocked = false;
+            let isTestingAudio = false;
             let tempAudioObjectUrl = null;
             let tempAudioDataUrl = '';
             let tempCoverDataUrl = '';
 
             // Referências DOM
-            const audioUnlockHint = document.getElementById('audioUnlockHint');
+            const syncBanner = document.getElementById('syncBanner');
             const statusBadge = document.getElementById('statusBadge');
             const mainTitle = document.getElementById('mainTitle');
             const targetDisplay = document.getElementById('targetDisplay');
@@ -513,7 +522,7 @@
             const playerStateLabel = document.getElementById('playerStateLabel');
             const songTitleDisplay = document.getElementById('songTitleDisplay');
             const songArtistDisplay = document.getElementById('songArtistDisplay');
-            const mainAudio = document.getElementById('mainAudio');
+            const audio = document.getElementById('bg-audio');
             const progressSlider = document.getElementById('progressSlider');
             const currentTimeLabel = document.getElementById('currentTimeLabel');
             const durationLabel = document.getElementById('durationLabel');
@@ -530,6 +539,7 @@
             const logoutBtn = document.getElementById('logoutBtn');
             const saveBtn = document.getElementById('saveBtn');
             const testMusicBtn = document.getElementById('testMusicBtn');
+            const stopTestBtn = document.getElementById('stopTestBtn');
             const simulateBtn = document.getElementById('simulateBtn');
             const resetBtn = document.getElementById('resetBtn');
 
@@ -572,6 +582,16 @@
                 }
             }
 
+            function getTargetTimestamp() {
+                const d = new Date(config.targetDate);
+                return isNaN(d.getTime()) ? NaN : d.getTime();
+            }
+
+            function isTargetReached() {
+                const ts = getTargetTimestamp();
+                return !isNaN(ts) && Date.now() >= ts;
+            }
+
             function pad(n) {
                 return String(Math.max(0, Math.floor(n))).padStart(2, '0');
             }
@@ -588,27 +608,30 @@
             }
 
             function applyUI() {
+                document.title = config.title || DEFAULT_CONFIG.title;
                 mainTitle.textContent = config.title || DEFAULT_CONFIG.title;
-                targetDisplay.textContent = formatTargetPt(config.targetDateTime);
+                targetDisplay.textContent = formatTargetPt(config.targetDate);
                 songTitleDisplay.textContent = config.songTitle || DEFAULT_CONFIG.songTitle;
-                songArtistDisplay.textContent = config.songArtist || DEFAULT_CONFIG.songArtist;
+                songArtistDisplay.textContent = config.artist || DEFAULT_CONFIG.artist;
 
                 coverImg.src = config.coverUrl || DEFAULT_COVER_SVG;
                 coverImg.onerror = () => { coverImg.src = DEFAULT_COVER_SVG; };
 
-                if (config.audioUrl && mainAudio.src !== config.audioUrl) {
-                    mainAudio.src = config.audioUrl;
+                // Atualiza o src e pré-carrega SEM dar play
+                if (config.audioUrl && audio.getAttribute('src') !== config.audioUrl) {
+                    audio.setAttribute('src', config.audioUrl);
+                    audio.load();
                 } else if (!config.audioUrl && !tempAudioObjectUrl) {
-                    mainAudio.removeAttribute('src');
+                    audio.removeAttribute('src');
                 }
             }
 
             function populateAdminForm() {
                 cfgTitle.value = config.title || '';
                 cfgCelebration.value = config.celebrationMessage || DEFAULT_CONFIG.celebrationMessage;
-                cfgTargetDate.value = config.targetDateTime || DEFAULT_CONFIG.targetDateTime;
+                cfgTargetDate.value = config.targetDate || DEFAULT_CONFIG.targetDate;
                 cfgSongTitle.value = config.songTitle || '';
-                cfgSongArtist.value = config.songArtist || '';
+                cfgSongArtist.value = config.artist || '';
                 cfgAudioUrl.value = (config.audioUrl && !config.audioUrl.startsWith('data:')) ? config.audioUrl : '';
                 cfgCoverUrl.value = (config.coverUrl && !config.coverUrl.startsWith('data:')) ? config.coverUrl : '';
                 audioFileLabel.textContent = (tempAudioObjectUrl || (config.audioUrl && config.audioUrl.startsWith('data:')))
@@ -619,128 +642,153 @@
                     : 'Nenhuma imagem selecionada';
             }
 
-            function setPlayingState(isPlaying) {
+            function setPlayingVisuals(isPlaying) {
                 if (isPlaying) {
                     vinylDisc.classList.add('playing');
-                    playerStateLabel.textContent = 'Tocando Agora';
-                    hideUnlockHint();
+                    playerStateLabel.textContent = isTestingAudio ? 'Modo Teste (ADM)' : 'Tocando Agora';
                 } else {
                     vinylDisc.classList.remove('playing');
                     playerStateLabel.textContent = 'Em Espera';
                 }
             }
 
-            function showUnlockHint() {
-                if (!audioUnlockHint) return;
-                audioUnlockHint.classList.remove('opacity-0', 'translate-y-2');
-                audioUnlockHint.classList.add('opacity-100', 'translate-y-0');
+            function showSyncBanner() {
+                syncBanner.classList.remove('opacity-0', 'translate-y-2');
+                syncBanner.classList.add('opacity-100', 'translate-y-0');
             }
 
-            function hideUnlockHint() {
-                if (!audioUnlockHint) return;
-                audioUnlockHint.classList.remove('opacity-100', 'translate-y-0');
-                audioUnlockHint.classList.add('opacity-0', 'translate-y-2');
+            function hideSyncBanner() {
+                syncBanner.classList.remove('opacity-100', 'translate-y-0');
+                syncBanner.classList.add('opacity-0', 'translate-y-2');
             }
 
-            // Sincroniza o ponto exato da música com o horário alvo (evita atraso em celulares)
-            function syncAudioToTarget() {
-                if (!mainAudio.src) return;
-                const targetMs = new Date(config.targetDateTime).getTime();
-                if (isNaN(targetMs)) return;
+            // =========================================================================
+            // LÓGICA ESTRITA DE HORÁRIO E SINCRONIZAÇÃO DE ÁUDIO
+            // =========================================================================
+            function syncAndPlayAudio() {
+                // Trava de segurança: JAMAIS tocar antes do horário alvo
+                if (!isTargetReached()) {
+                    return;
+                }
+                if (!audio.getAttribute('src') && !audio.src) {
+                    return;
+                }
 
-                const elapsedSeconds = (Date.now() - targetMs) / 1000;
-                if (elapsedSeconds <= 0) return;
+                const targetTimestamp = getTargetTimestamp();
+                const elapsedSec = Math.max(0, (Date.now() - targetTimestamp) / 1000);
 
-                const applySeek = () => {
-                    if (Number.isFinite(mainAudio.duration) && elapsedSeconds < mainAudio.duration) {
-                        if (Math.abs(mainAudio.currentTime - elapsedSeconds) > 0.75) {
-                            mainAudio.currentTime = elapsedSeconds;
+                const applyTimeAndPlay = () => {
+                    try {
+                        if (Number.isFinite(audio.duration) && audio.duration > 0 && elapsedSec < audio.duration) {
+                            audio.currentTime = elapsedSec;
                         }
+                    } catch (e) {}
+
+                    audio.muted = false;
+                    const playPromise = audio.play();
+                    if (playPromise !== undefined) {
+                        playPromise.then(() => {
+                            audioUnlocked = true;
+                            isTestingAudio = false;
+                            hideSyncBanner();
+                            setPlayingVisuals(true);
+                        }).catch(() => {
+                            setPlayingVisuals(false);
+                            showSyncBanner();
+                        });
                     }
                 };
 
-                if (Number.isFinite(mainAudio.duration) && mainAudio.duration > 0) {
-                    applySeek();
+                if (audio.readyState >= 1) {
+                    applyTimeAndPlay();
                 } else {
-                    mainAudio.addEventListener('loadedmetadata', applySeek, { once: true });
+                    audio.addEventListener('loadedmetadata', applyTimeAndPlay, { once: true });
+                    audio.load();
+                    // Tentativa imediata de desbloqueio caso o carregamento ainda esteja em andamento
+                    audio.muted = false;
+                    const p = audio.play();
+                    if (p !== undefined) {
+                        p.then(() => {
+                            audioUnlocked = true;
+                            hideSyncBanner();
+                        }).catch(() => {
+                            showSyncBanner();
+                        });
+                    }
                 }
             }
 
-            // Remove os listeners silenciosos assim que o áudio conseguir tocar
-            function removeUnlockListeners() {
-                document.removeEventListener('click', unlockAndPlay);
-                document.removeEventListener('touchstart', unlockAndPlay);
-                document.removeEventListener('keydown', unlockAndPlay);
-            }
+            // Desbloqueio silencioso no primeiro toque/clique/tecla do usuário (iOS / Android)
+            function handleFirstUserInteraction() {
+                // Se já chegou no horário e ainda não está tocando, sincroniza e toca!
+                if (isTargetReached()) {
+                    if (audio.paused && !isTestingAudio) {
+                        syncAndPlayAudio();
+                    }
+                    return;
+                }
 
-            // Desbloqueio no primeiro toque/clique/tecla caso o navegador tenha bloqueado
-            function unlockAndPlay() {
-                if (!mainAudio.src) return;
-                syncAudioToTarget();
-                const p = mainAudio.play();
-                if (p !== undefined) {
-                    p.then(() => {
-                        setPlayingState(true);
-                        hideUnlockHint();
-                        removeUnlockListeners();
-                    }).catch(() => {});
+                // Se AINDA NÃO for o horário alvo, desbloqueia silenciosamente e pausa
+                if (!audioUnlocked && !isTestingAudio && (audio.getAttribute('src') || audio.src)) {
+                    audio.muted = true;
+                    const unlockPromise = audio.play();
+                    if (unlockPromise !== undefined) {
+                        unlockPromise.then(() => {
+                            audio.pause();
+                            audio.currentTime = 0;
+                            audio.muted = false;
+                            audioUnlocked = true;
+                            setPlayingVisuals(false);
+                        }).catch(() => {
+                            audio.muted = false;
+                        });
+                    }
                 }
             }
 
-            function addUnlockListeners() {
-                document.addEventListener('click', unlockAndPlay, { passive: true });
-                document.addEventListener('touchstart', unlockAndPlay, { passive: true });
-                document.addEventListener('keydown', unlockAndPlay, { passive: true });
-            }
+            document.addEventListener('click', handleFirstUserInteraction, { passive: true });
+            document.addEventListener('touchstart', handleFirstUserInteraction, { passive: true });
+            document.addEventListener('keydown', handleFirstUserInteraction, { passive: true });
 
-            function playAudioSafe() {
-                if (!mainAudio.src) return;
-                syncAudioToTarget();
-                const p = mainAudio.play();
-                if (p !== undefined) {
-                    p.then(() => {
-                        setPlayingState(true);
-                        hideUnlockHint();
-                        removeUnlockListeners();
-                    }).catch(() => {
-                        setPlayingState(false);
-                        showUnlockHint();
-                        addUnlockListeners();
-                    });
+            // Garante que o disco só gira se o áudio estiver realmente tocando e sem estar mudo
+            audio.addEventListener('play', () => {
+                if (!audio.muted) {
+                    setPlayingVisuals(true);
                 }
-            }
-
-            mainAudio.addEventListener('play', () => setPlayingState(true));
-            mainAudio.addEventListener('pause', () => setPlayingState(false));
-            mainAudio.addEventListener('ended', () => {
-                setPlayingState(false);
+            });
+            audio.addEventListener('pause', () => {
+                setPlayingVisuals(false);
+            });
+            audio.addEventListener('ended', () => {
+                isTestingAudio = false;
+                setPlayingVisuals(false);
                 progressSlider.value = 0;
             });
-            mainAudio.addEventListener('timeupdate', () => {
-                if (mainAudio.duration) {
-                    progressSlider.value = (mainAudio.currentTime / mainAudio.duration) * 100;
-                    currentTimeLabel.textContent = formatClock(mainAudio.currentTime);
-                    durationLabel.textContent = formatClock(mainAudio.duration);
+            audio.addEventListener('timeupdate', () => {
+                if (audio.duration) {
+                    progressSlider.value = (audio.currentTime / audio.duration) * 100;
+                    currentTimeLabel.textContent = formatClock(audio.currentTime);
+                    durationLabel.textContent = formatClock(audio.duration);
                 }
             });
-            mainAudio.addEventListener('loadedmetadata', () => {
-                durationLabel.textContent = formatClock(mainAudio.duration);
+            audio.addEventListener('loadedmetadata', () => {
+                durationLabel.textContent = formatClock(audio.duration);
             });
             progressSlider.addEventListener('input', () => {
-                if (mainAudio.duration) {
-                    mainAudio.currentTime = (progressSlider.value / 100) * mainAudio.duration;
+                if (audio.duration) {
+                    audio.currentTime = (progressSlider.value / 100) * audio.duration;
                 }
             });
 
             // Contagem regressiva em tempo real
             function tickCountdown() {
-                const target = new Date(config.targetDateTime).getTime();
-                const diff = target - Date.now();
-
+                const target = getTargetTimestamp();
                 if (isNaN(target)) {
                     daysVal.textContent = hoursVal.textContent = minutesVal.textContent = secondsVal.textContent = '00';
                     return;
                 }
+
+                const diff = target - Date.now();
 
                 if (diff <= 0) {
                     daysVal.textContent = hoursVal.textContent = minutesVal.textContent = secondsVal.textContent = '00';
@@ -752,8 +800,9 @@
                 }
 
                 triggered = false;
-                celebrating = false;
-                statusBadge.innerHTML = '<span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span><span>Aguardando a Virada</span>';
+                if (!celebrating) {
+                    statusBadge.innerHTML = '<span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span><span>Aguardando a Virada</span>';
+                }
 
                 const totalSec = Math.floor(diff / 1000);
                 daysVal.textContent = pad(Math.floor(totalSec / 86400));
@@ -766,7 +815,7 @@
                 celebrating = true;
                 statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-yellow-300 animate-ping"></span><span>${config.celebrationMessage || DEFAULT_CONFIG.celebrationMessage}</span>`;
                 burstFireworks(6);
-                if (mainAudio.src) playAudioSafe();
+                syncAndPlayAudio();
             }
 
             // Controle dos modais ADM
@@ -779,7 +828,8 @@
                 el.classList.remove('flex');
             }
 
-            adminCornerBtn.addEventListener('click', () => {
+            adminCornerBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 passwordError.classList.add('hidden');
                 passwordInput.value = '';
                 openModal(passwordModal);
@@ -804,13 +854,14 @@
             closeAdminBtn.addEventListener('click', () => closeModal(adminModal));
             logoutBtn.addEventListener('click', () => closeModal(adminModal));
 
-            // Upload de áudio local
+            // Upload de áudio local (NÃO dispara a música ao carregar)
             cfgAudioFile.addEventListener('change', (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
                 if (tempAudioObjectUrl) URL.revokeObjectURL(tempAudioObjectUrl);
                 tempAudioObjectUrl = URL.createObjectURL(file);
-                mainAudio.src = tempAudioObjectUrl;
+                audio.setAttribute('src', tempAudioObjectUrl);
+                audio.load();
                 audioFileLabel.textContent = file.name;
                 tempAudioDataUrl = '';
                 if (file.size <= 2 * 1024 * 1024) {
@@ -818,7 +869,7 @@
                     reader.onload = () => { tempAudioDataUrl = reader.result; };
                     reader.readAsDataURL(file);
                 }
-                showToast('Áudio carregado — clique em Salvar');
+                showToast('Áudio carregado — clique em Salvar Configurações');
             });
 
             // Upload de capa local
@@ -834,7 +885,7 @@
                 reader.readAsDataURL(file);
             });
 
-            // Salvar configurações
+            // Salvar configurações (salva no localStorage e NÃO toca antes da hora)
             saveBtn.addEventListener('click', () => {
                 let finalAudio = config.audioUrl;
                 if (tempAudioDataUrl) {
@@ -854,9 +905,9 @@
                 config = {
                     title: cfgTitle.value.trim() || DEFAULT_CONFIG.title,
                     celebrationMessage: cfgCelebration.value.trim() || DEFAULT_CONFIG.celebrationMessage,
-                    targetDateTime: cfgTargetDate.value || DEFAULT_CONFIG.targetDateTime,
+                    targetDate: cfgTargetDate.value || DEFAULT_CONFIG.targetDate,
                     songTitle: cfgSongTitle.value.trim() || DEFAULT_CONFIG.songTitle,
-                    songArtist: cfgSongArtist.value.trim() || DEFAULT_CONFIG.songArtist,
+                    artist: cfgSongArtist.value.trim() || DEFAULT_CONFIG.artist,
                     audioUrl: finalAudio,
                     coverUrl: finalCover
                 };
@@ -868,30 +919,69 @@
                         audioUrl: config.audioUrl.startsWith('data:') ? '' : config.audioUrl,
                         coverUrl: config.coverUrl.startsWith('data:') ? '' : config.coverUrl
                     });
-                    showToast('Salvo na sessão atual (arquivo muito grande)');
+                    showToast('Salvo na sessão atual (arquivo muito grande para localStorage)');
                 } else {
-                    showToast('Configurações salvas com sucesso!');
+                    showToast('Configurações salvas neste navegador!');
                 }
 
-                triggered = false;
+                // Garante que pare caso ainda não tenha chegado na nova data alvo
+                if (!isTargetReached()) {
+                    isTestingAudio = false;
+                    audio.pause();
+                    audio.currentTime = 0;
+                    setPlayingVisuals(false);
+                    hideSyncBanner();
+                    triggered = false;
+                    celebrating = false;
+                }
+
                 applyUI();
                 tickCountdown();
                 closeModal(adminModal);
             });
 
+            // Testar Música (apenas dentro do painel ADM)
             testMusicBtn.addEventListener('click', () => {
-                if (cfgAudioUrl.value.trim() && !tempAudioObjectUrl) {
-                    mainAudio.src = cfgAudioUrl.value.trim();
+                const urlInput = cfgAudioUrl.value.trim();
+                if (urlInput && !tempAudioObjectUrl && audio.getAttribute('src') !== urlInput) {
+                    audio.setAttribute('src', urlInput);
+                    audio.load();
                 }
-                playAudioSafe();
+                if (!audio.getAttribute('src') && !audio.src) {
+                    showToast('Informe uma URL ou carregue um arquivo de áudio');
+                    return;
+                }
+                isTestingAudio = true;
+                audio.muted = false;
+                audio.play().then(() => {
+                    audioUnlocked = true;
+                    setPlayingVisuals(true);
+                    showToast('Testando música...');
+                }).catch(() => {
+                    isTestingAudio = false;
+                    showToast('Não foi possível reproduzir este áudio');
+                });
             });
 
+            // Parar Teste
+            stopTestBtn.addEventListener('click', () => {
+                isTestingAudio = false;
+                audio.pause();
+                audio.currentTime = 0;
+                setPlayingVisuals(false);
+                showToast('Teste parado');
+            });
+
+            // Simular Fogos
             simulateBtn.addEventListener('click', () => {
                 closeModal(adminModal);
-                startCelebration();
+                celebrating = true;
+                statusBadge.innerHTML = `<span class="h-2 w-2 rounded-full bg-yellow-300 animate-ping"></span><span>${config.celebrationMessage || DEFAULT_CONFIG.celebrationMessage}</span>`;
+                burstFireworks(6);
                 showToast('Simulação de fogos iniciada!');
             });
 
+            // Restaurar Padrão
             resetBtn.addEventListener('click', () => {
                 config = { ...DEFAULT_CONFIG };
                 tempAudioDataUrl = '';
@@ -901,9 +991,11 @@
                     tempAudioObjectUrl = null;
                 }
                 localStorage.removeItem(STORAGE_KEY);
-                mainAudio.pause();
-                mainAudio.currentTime = 0;
-                setPlayingState(false);
+                isTestingAudio = false;
+                audio.pause();
+                audio.currentTime = 0;
+                setPlayingVisuals(false);
+                hideSyncBanner();
                 triggered = false;
                 celebrating = false;
                 applyUI();
@@ -1022,13 +1114,6 @@
                 tickCountdown();
                 setInterval(tickCountdown, 1000);
                 renderCanvas();
-
-                // Tenta iniciar a música automaticamente assim que a página carrega
-                if (mainAudio.src) {
-                    playAudioSafe();
-                } else {
-                    addUnlockListeners();
-                }
             });
         })();
     </script>

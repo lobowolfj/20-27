@@ -227,6 +227,14 @@
         Alterações salvas com sucesso!
     </div>
 
+    <!-- Aviso Sutil (só aparece se o navegador do celular bloquear o autoplay) -->
+    <div id="audioUnlockHint" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+        <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-[#0b1426]/85 backdrop-blur-md px-4 py-2 text-xs font-medium text-amber-200 shadow-xl whitespace-nowrap">
+            <span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span>Toque em qualquer lugar para ativar o som</span>
+        </div>
+    </div>
+
     <!-- Container Principal -->
     <main class="glass-card relative z-10 w-full max-w-4xl rounded-3xl p-6 sm:p-10">
         <!-- Cabeçalho -->
@@ -309,7 +317,7 @@
     </main>
 
     <!-- Elemento de Áudio -->
-    <audio id="mainAudio" preload="auto" autoplay></audio>
+    <audio id="mainAudio" preload="auto" playsinline autoplay></audio>
 
     <!-- Botão Discreto no Canto Inferior Direito (ADM) -->
     <button id="adminCornerBtn" type="button" class="admin-btn-corner" title="Painel Administrativo" aria-label="Abrir acesso administrativo">
@@ -451,6 +459,22 @@
         (function () {
             'use strict';
 
+            // =========================================================================
+            // CONFIGURAÇÃO PADRÃO (EDITE AQUI ANTES DE SUBIR NO GITHUB / VERCEL)
+            // As alterações feitas no painel ADM ficam salvas apenas no navegador local
+            // de cada pessoa (localStorage). Para que TODOS vejam a mesma música e horário,
+            // coloque os dados aqui ou use arquivos na mesma pasta (ex: './musica.mp3').
+            // =========================================================================
+            const DEFAULT_CONFIG = {
+                title: 'Réveillon 2027',
+                celebrationMessage: 'Feliz Ano Novo 2027!',
+                targetDateTime: '2027-01-01T00:00:00',
+                songTitle: 'Adeus Ano Velho, Feliz Ano Novo',
+                songArtist: 'Trilha Especial de Réveillon',
+                audioUrl: '', // Ex: './musica.mp3' ou URL direta .mp3/.wav/.ogg
+                coverUrl: ''  // Ex: './capa.jpg' ou URL direta da imagem
+            };
+
             const STORAGE_KEY = 'reveillon_2027_original_v1';
             const ADMIN_PASS = '00764';
 
@@ -467,16 +491,6 @@
                 '</svg>'
             );
 
-            const DEFAULT_CONFIG = {
-                title: 'Réveillon 2027',
-                celebrationMessage: 'Feliz Ano Novo 2027!',
-                targetDateTime: '2027-01-01T00:00:00',
-                songTitle: 'Adeus Ano Velho, Feliz Ano Novo',
-                songArtist: 'Trilha Especial de Réveillon',
-                audioUrl: '',
-                coverUrl: ''
-            };
-
             let config = loadConfig();
             let triggered = false;
             let celebrating = false;
@@ -485,6 +499,7 @@
             let tempCoverDataUrl = '';
 
             // Referências DOM
+            const audioUnlockHint = document.getElementById('audioUnlockHint');
             const statusBadge = document.getElementById('statusBadge');
             const mainTitle = document.getElementById('mainTitle');
             const targetDisplay = document.getElementById('targetDisplay');
@@ -608,9 +623,46 @@
                 if (isPlaying) {
                     vinylDisc.classList.add('playing');
                     playerStateLabel.textContent = 'Tocando Agora';
+                    hideUnlockHint();
                 } else {
                     vinylDisc.classList.remove('playing');
                     playerStateLabel.textContent = 'Em Espera';
+                }
+            }
+
+            function showUnlockHint() {
+                if (!audioUnlockHint) return;
+                audioUnlockHint.classList.remove('opacity-0', 'translate-y-2');
+                audioUnlockHint.classList.add('opacity-100', 'translate-y-0');
+            }
+
+            function hideUnlockHint() {
+                if (!audioUnlockHint) return;
+                audioUnlockHint.classList.remove('opacity-100', 'translate-y-0');
+                audioUnlockHint.classList.add('opacity-0', 'translate-y-2');
+            }
+
+            // Sincroniza o ponto exato da música com o horário alvo (evita atraso em celulares)
+            function syncAudioToTarget() {
+                if (!mainAudio.src) return;
+                const targetMs = new Date(config.targetDateTime).getTime();
+                if (isNaN(targetMs)) return;
+
+                const elapsedSeconds = (Date.now() - targetMs) / 1000;
+                if (elapsedSeconds <= 0) return;
+
+                const applySeek = () => {
+                    if (Number.isFinite(mainAudio.duration) && elapsedSeconds < mainAudio.duration) {
+                        if (Math.abs(mainAudio.currentTime - elapsedSeconds) > 0.75) {
+                            mainAudio.currentTime = elapsedSeconds;
+                        }
+                    }
+                };
+
+                if (Number.isFinite(mainAudio.duration) && mainAudio.duration > 0) {
+                    applySeek();
+                } else {
+                    mainAudio.addEventListener('loadedmetadata', applySeek, { once: true });
                 }
             }
 
@@ -621,16 +673,15 @@
                 document.removeEventListener('keydown', unlockAndPlay);
             }
 
-            // Desbloqueio invisível e silencioso na primeira interação do usuário
+            // Desbloqueio no primeiro toque/clique/tecla caso o navegador tenha bloqueado
             function unlockAndPlay() {
-                if (!mainAudio.src || !mainAudio.paused) {
-                    removeUnlockListeners();
-                    return;
-                }
+                if (!mainAudio.src) return;
+                syncAudioToTarget();
                 const p = mainAudio.play();
                 if (p !== undefined) {
                     p.then(() => {
                         setPlayingState(true);
+                        hideUnlockHint();
                         removeUnlockListeners();
                     }).catch(() => {});
                 }
@@ -644,13 +695,16 @@
 
             function playAudioSafe() {
                 if (!mainAudio.src) return;
+                syncAudioToTarget();
                 const p = mainAudio.play();
                 if (p !== undefined) {
                     p.then(() => {
                         setPlayingState(true);
+                        hideUnlockHint();
                         removeUnlockListeners();
                     }).catch(() => {
                         setPlayingState(false);
+                        showUnlockHint();
                         addUnlockListeners();
                     });
                 }

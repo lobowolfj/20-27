@@ -367,7 +367,7 @@
             <div class="p-6 overflow-y-auto flex flex-col gap-5">
                 <!-- Aviso sobre localStorage / GitHub / Vercel -->
                 <div class="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3.5 text-xs text-amber-100 leading-relaxed">
-                    <strong class="text-amber-300">Aviso:</strong> As alterações feitas neste painel ficam salvas apenas neste navegador (<code class="px-1 py-0.5 rounded bg-black/40">localStorage</code>). Para que todos os celulares vejam a mesma música, capa e horário, edite o bloco <code class="px-1 py-0.5 rounded bg-black/40">DEFAULT_CONFIG</code> no código ou suba os arquivos <code class="px-1 py-0.5 rounded bg-black/40">musica.mp3</code> e <code class="px-1 py-0.5 rounded bg-black/40">capa.jpg</code> no repositório do GitHub/Vercel.
+                    <strong class="text-amber-300">Sincronização em Tempo Real:</strong> Ao salvar neste painel, o novo horário, título, música e capa serão enviados automaticamente para <strong class="text-white">todos os celulares e computadores</strong> conectados. (Obs.: arquivos locais muito grandes não são enviados para a nuvem — para todos ouvirem, prefira URL direta ou arquivos no repositório).
                 </div>
 
                 <!-- Título e Mensagem -->
@@ -494,8 +494,8 @@
 
             const STORAGE_KEY = 'reveillon_2027_final_v4';
             const ADMIN_PASS = '00764';
-
-            // Capa padrão dourada em SVG embutido (fallback caso capa.jpg não carregue)
+            let cloudSyncReady = false;
+            let saveCloudConfigFn = null;
             const DEFAULT_COVER_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
                 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">' +
                 '<defs><radialGradient id="bg" cx="50%" cy="45%" r="60%">' +
@@ -956,6 +956,15 @@
                         coverUrl: config.coverUrl.startsWith('data:') ? '' : config.coverUrl
                     });
                     showToast('Salvo na sessão atual (arquivo muito grande para localStorage)');
+                } else if (cloudSyncReady && typeof saveCloudConfigFn === 'function') {
+                    const cloudPayload = {
+                        ...config,
+                        audioUrl: (config.audioUrl && config.audioUrl.startsWith('data:')) ? '' : config.audioUrl,
+                        coverUrl: (config.coverUrl && config.coverUrl.startsWith('data:')) ? '' : config.coverUrl,
+                        updatedAt: Date.now()
+                    };
+                    saveCloudConfigFn(cloudPayload);
+                    showToast('Horário e configurações sincronizados em TODOS os celulares!');
                 } else {
                     showToast('Configurações salvas neste navegador!');
                 }
@@ -1027,6 +1036,9 @@
                     tempAudioObjectUrl = null;
                 }
                 localStorage.removeItem(STORAGE_KEY);
+                if (cloudSyncReady && typeof saveCloudConfigFn === 'function') {
+                    saveCloudConfigFn({ ...DEFAULT_CONFIG, updatedAt: Date.now() });
+                }
                 isTestingAudio = false;
                 audio.pause();
                 audio.currentTime = 0;
@@ -1151,6 +1163,87 @@
                 setInterval(tickCountdown, 1000);
                 renderCanvas();
             });
+
+            // Ponte para receber e enviar atualizações em tempo real na nuvem
+            window.__reveillonBridge = {
+                setCloudReady: (saveFn) => {
+                    cloudSyncReady = true;
+                    saveCloudConfigFn = saveFn;
+                },
+                applyRemoteConfig: (remoteData) => {
+                    if (!remoteData) return;
+                    config = { ...config, ...remoteData };
+                    persistConfig(config);
+                    if (!isTargetReached()) {
+                        isTestingAudio = false;
+                        audio.pause();
+                        audio.currentTime = 0;
+                        setPlayingVisuals(false);
+                        hideSyncBanner();
+                        triggered = false;
+                        celebrating = false;
+                    }
+                    applyUI();
+                    tickCountdown();
+                }
+            };
+        })();
+    </script>
+
+    <!-- Sincronização em tempo real entre todos os dispositivos -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        (async function initCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const firebaseConfig = JSON.parse(__firebase_config);
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                const user = auth.currentUser;
+                if (!user) return;
+
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'reveillon_config', 'current');
+
+                const saveCloudConfig = async (payload) => {
+                    if (!auth.currentUser) return;
+                    try {
+                        await setDoc(configDocRef, payload, { merge: true });
+                    } catch (err) {
+                        console.error('Erro ao sincronizar na nuvem:', err);
+                    }
+                };
+
+                if (window.__reveillonBridge) {
+                    window.__reveillonBridge.setCloudReady(saveCloudConfig);
+                }
+
+                onSnapshot(
+                    configDocRef,
+                    (snap) => {
+                        if (snap.exists() && window.__reveillonBridge) {
+                            window.__reveillonBridge.applyRemoteConfig(snap.data());
+                        }
+                    },
+                    (err) => {
+                        console.error('Erro ao ouvir atualizações:', err);
+                    }
+                );
+            } catch (err) {
+                console.error('Sincronização em nuvem indisponível:', err);
+            }
         })();
     </script>
 </body>
